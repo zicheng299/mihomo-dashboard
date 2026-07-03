@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: head('内核管理')"></head>
+<body>
+<div class="d-flex" style="min-height:100vh;">
+    <div th:replace="fragments/sidebar :: sidebar"></div>
+
+    <main class="main-content p-4 flex-grow-1">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-microchip me-2"></i>内核管理</h2>
+            <div class="d-flex gap-2 align-items-center">
+                <span class="badge" id="statusBadge" style="font-size:14px;padding:8px 14px;">检测中...</span>
+                <select class="form-select form-select-sm" id="modeSelect" onchange="changeMode()" style="width:auto;font-size:14px;">
+                    <option value="rule">📋 规则模式</option>
+                    <option value="global">🌐 全局模式</option>
+                    <option value="direct">🔗 直连模式</option>
+                </select>
+                <button class="btn btn-success btn-sm" id="btnStart" onclick="startKernel()" disabled>
+                    <i class="fas fa-play"></i> 启动
+                </button>
+                <button class="btn btn-danger btn-sm" id="btnStop" onclick="stopKernel()" disabled>
+                    <i class="fas fa-stop"></i> 停止
+                </button>
+            </div>
+        </div>
+
+        <!-- Status + Info Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon connections"><i class="fas fa-code-branch"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-label">内核版本</div>
+                        <div class="stat-value small" id="kernelVersion">--</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon total"><i class="fas fa-folder"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-label">工作目录</div>
+                        <div class="stat-value small" id="workDir">C:\Develop\mihomo</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon download"><i class="fas fa-terminal"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-label">启动命令</div>
+                        <div class="stat-value small" id="startCmd" style="font-family:monospace;font-size:11px;">
+                            cd C:\Develop\mihomo && .\mihomo-windows-386-go125.exe -d . -f config.yaml
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-scroll me-2"></i>运行日志</span>
+                <div class="d-flex gap-2">
+                    <select class="form-select form-select-sm" id="logLimit" style="width:auto;" onchange="fetchLogs()">
+                        <option value="50">最近 50 条</option>
+                        <option value="100" selected>最近 100 条</option>
+                        <option value="200">最近 200 条</option>
+                    </select>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="fetchLogs()">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="clearLogs()">
+                        <i class="fas fa-eraser"></i> 清屏
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <pre id="logArea" style="height:500px;overflow-y:auto;background:#1e1e2d;color:#c5c8c6;font-family:'Cascadia Code','Consolas',monospace;font-size:12px;padding:12px;margin:0;border-radius:0 0 10px 10px;white-space:pre-wrap;word-break:break-all;">加载中...</pre>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+// ===== Helpers =====
+var logColorMap = {
+    'info':  '#61afef',
+    'warning':'#e5c07b',
+    'warn':  '#e5c07b',
+    'error': '#e06c75',
+    'debug': '#98c379',
+    'fatal': '#c678dd'
+};
+
+function fmtTime(ts) {
+    if (!ts) return '';
+    // mihomo logs have format like "2026-07-04T01:41:54.160+08:00"
+    var m = ts.match(/T(\d{2}:\d{2}:\d{2})/);
+    return m ? m[1] : ts;
+}
+
+function escapeHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ===== Status =====
+async function fetchStatus() {
+    try {
+        var r = await fetch('/kernel/status');
+        var s = await r.json();
+        var badge = document.getElementById('statusBadge');
+        if (s.running) {
+            badge.textContent = '● 运行中';
+            badge.className = 'badge bg-success';
+            document.getElementById('btnStart').disabled = true;
+            document.getElementById('btnStop').disabled = false;
+        } else {
+            badge.textContent = '● 已停止';
+            badge.className = 'badge bg-danger';
+            document.getElementById('btnStart').disabled = false;
+            document.getElementById('btnStop').disabled = true;
+        }
+        document.getElementById('kernelVersion').textContent = s.version || 'unknown';
+        document.getElementById('workDir').textContent = s.workDir || '--';
+        document.getElementById('startCmd').textContent = s.startCmd || '--';
+        document.getElementById('modeSelect').value = s.mode || 'rule';
+    } catch(e) {
+        document.getElementById('statusBadge').textContent = '● 离线';
+        document.getElementById('statusBadge').className = 'badge bg-secondary';
+    }
+}
+
+// ===== Mode =====
+async function changeMode() {
+    var newMode = document.getElementById('modeSelect').value;
+    try {
+        var r = await fetch('/kernel/mode', {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({mode: newMode})
+        });
+        var d = await r.json();
+        fetchStatus();
+        if (!d.success) alert(d.message);
+    } catch(e) { alert('模式切换失败: ' + e.message); }
+}
+
+// ===== Logs =====
+async function fetchLogs() {
+    var area = document.getElementById('logArea');
+    area.textContent = '加载中...';
+    try {
+        var limit = document.getElementById('logLimit').value;
+        var r = await fetch('/kernel/logs?limit=' + limit);
+        var data = await r.json();
+        var lines = data.entries || [];
+        if (!lines || lines.length === 0) {
+            area.innerHTML = '<span style="color:#666;">暂无日志（' + (data.source || '') + '）</span>';
+            return;
+        }
+        var html = '';
+        lines.forEach(function(entry) {
+            var level = (entry.level || 'info').toLowerCase();
+            var color = logColorMap[level] || '#abb2bf';
+            var payload = entry.payload || JSON.stringify(entry);
+            html += '<span style="color:' + color + ';font-weight:600;">[' + level.toUpperCase() + ']</span> '
+                  + escapeHtml(payload) + '\n';
+        });
+        area.innerHTML = html;
+        area.scrollTop = area.scrollHeight;
+    } catch(e) {
+        area.innerHTML = '<span style="color:#e06c75;">获取日志失败: ' + escapeHtml(e.message) + '</span>';
+    }
+}
+
+function clearLogs() {
+    document.getElementById('logArea').innerHTML = '<span style="color:#666;">日志已清屏，点击「刷新」重新加载</span>';
+}
+
+// ===== Start / Stop =====
+async function startKernel() {
+    document.getElementById('btnStart').disabled = true;
+    document.getElementById('statusBadge').textContent = '启动中...';
+    document.getElementById('statusBadge').className = 'badge bg-warning';
+    try {
+        await fetch('/kernel/start', { method: 'POST' });
+        setTimeout(function() { fetchStatus(); fetchLogs(); }, 2000);
+    } catch(e) {
+        document.getElementById('statusBadge').textContent = '启动失败';
+        document.getElementById('statusBadge').className = 'badge bg-danger';
+    }
+}
+
+async function stopKernel() {
+    if (!confirm('确定要停止 mihomo 内核？')) return;
+    document.getElementById('btnStop').disabled = true;
+    document.getElementById('statusBadge').textContent = '停止中...';
+    document.getElementById('statusBadge').className = 'badge bg-warning';
+    try {
+        await fetch('/kernel/stop', { method: 'POST' });
+        setTimeout(function() { fetchStatus(); }, 1000);
+    } catch(e) {
+        document.getElementById('statusBadge').textContent = '停止失败';
+        document.getElementById('statusBadge').className = 'badge bg-danger';
+    }
+}
+
+// ===== Init =====
+fetchStatus();
+fetchLogs();
+</script>
+</body>
+</html>

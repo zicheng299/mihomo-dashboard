@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: head('代理管理')"></head>
+<body>
+<div class="d-flex" style="min-height:100vh;">
+    <div th:replace="fragments/sidebar :: sidebar"></div>
+
+    <main class="main-content p-4 flex-grow-1">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-network-wired me-2"></i>代理管理</h2>
+        </div>
+        <div id="proxyGroupsContainer"><div class="text-center py-5 text-muted">加载中...</div></div>
+    </main>
+</div>
+<script>
+function fmtMs(ms) { return ms <= 0 ? '超时' : ms + 'ms'; }
+function delayClass(ms) { return ms <= 0 ? 'timeout' : ms < 200 ? 'fast' : ms < 500 ? 'medium' : 'slow'; }
+
+function toast(msg, type) {
+    var el = document.querySelector('.mihomo-toast'); if (el) el.remove();
+    var t = document.createElement('div');
+    t.className = 'mihomo-toast alert alert-' + type + ' position-fixed top-0 start-50 translate-middle-x mt-3';
+    t.style.cssText = 'z-index:9999;transition:opacity 0.3s;'; t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function(){ t.style.opacity='0'; setTimeout(function(){ t.remove(); }, 300); }, 2500);
+}
+
+async function switchProxy(group, node) {
+    try {
+        var r = await fetch('/proxy/switch', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'group=' + encodeURIComponent(group) + '&node=' + encodeURIComponent(node) });
+        var d = await r.json();
+        if (d.success) { loadProxies(); toast('已切换到 ' + node, 'success'); }
+        else { toast('切换失败', 'danger'); }
+    } catch(e) { toast('请求失败', 'danger'); }
+}
+
+async function testGroupDelay(group) {
+    var btn = document.getElementById('testBtn-' + group); if (btn) btn.disabled = true;
+    var cells = document.querySelectorAll('[id^="delay-' + group + '-"]');
+    cells.forEach(function(c) { c.textContent = '...'; c.className = 'delay-badge testing'; });
+    try {
+        var r = await fetch('/proxy/delay?group=' + encodeURIComponent(group) + '&timeout=5000');
+        var d = await r.json();
+        for (var node in d) {
+            var cell = document.getElementById('delay-' + group + '-' + node);
+            if (cell) { cell.textContent = fmtMs(d[node]); cell.className = 'delay-badge ' + delayClass(d[node]); }
+        }
+    } catch(e) { cells.forEach(function(c) { c.textContent = '失败'; c.className = 'delay-badge timeout'; }); }
+    if (btn) btn.disabled = false;
+}
+
+async function loadProxies() {
+    try {
+        var r = await fetch('/proxy/data');
+        var data = await r.json();
+        if (!data || Object.keys(data).length === 0) {
+            document.getElementById('proxyGroupsContainer').innerHTML = '<div class="text-center py-5"><i class="fas fa-plug fa-3x text-muted mb-3"></i><h4 class="text-muted">无法获取代理信息</h4><p class="text-muted">请确保 mihomo 内核正在运行且 API 端口可访问</p></div>';
+            return;
+        }
+        var h = '';
+        for (var key in data) {
+            var g = data[key];
+            if (!g.all || g.all.length === 0) continue;
+            h += '<div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center"><div><strong>' + g.name + '</strong> <span class="badge bg-secondary ms-2">' + g.type + '</span></div>';
+            h += '<div class="d-flex gap-2 align-items-center"><span class="badge bg-success" id="current-' + g.name + '">当前: ' + (g.now || '-') + '</span>';
+            h += '<button class="btn btn-sm btn-outline-info" id="testBtn-' + g.name + '" onclick="testGroupDelay(\'' + g.name + '\')"><i class="fas fa-bolt"></i> 测速</button></div></div>';
+            h += '<div class="card-body p-0"><table class="table table-hover mb-0"><thead class="table-light"><tr><th>节点名称</th><th style="width:80px;">类型</th><th style="width:100px;">延迟</th><th style="width:80px;">操作</th></tr></thead><tbody>';
+
+            g.all.forEach(function(node) {
+                var isCurrent = node === g.now;
+                h += '<tr' + (isCurrent ? ' class="table-primary"' : '') + '><td><span class="fw-semibold">' + node + '</span>' + (isCurrent ? ' <span class="badge bg-success ms-1">当前</span>' : '') + '</td>';
+                if (node === 'DIRECT') h += '<td><span class="badge bg-secondary">直连</span></td>';
+                else if (node === 'REJECT') h += '<td><span class="badge bg-danger">拒绝</span></td>';
+                else h += '<td><span class="badge bg-info">节点</span></td>';
+                h += '<td><span class="delay-badge" id="delay-' + g.name + '-' + node + '">-</span></td>';
+                h += '<td><button class="btn btn-sm btn-outline-primary" onclick="switchProxy(\'' + g.name + '\',\'' + node + '\')"' + (isCurrent ? ' disabled' : '') + '><i class="fas fa-check"></i> 选择</button></td></tr>';
+            });
+
+            h += '</tbody></table></div></div>';
+        }
+        document.getElementById('proxyGroupsContainer').innerHTML = h;
+    } catch(e) { console.log('Proxy load error:', e); }
+}
+
+loadProxies();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+server:
+  port: 8080
+
+spring:
+  thymeleaf:
+    cache: false
+    mode: HTML
+    encoding: UTF-8
+    prefix: classpath:/templates/
+    suffix: .html
+
+mihomo:
+  api:
+    base-url: http://127.0.0.1:9090
+    connect-timeout: 2000
+    read-timeout: 5000

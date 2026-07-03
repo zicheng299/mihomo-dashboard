@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="sidebar" class="sidebar d-flex flex-column p-3" id="sidebar">
+    <div class="sidebar-brand mb-4">
+        <div class="sidebar-brand-icon">
+            <i class="fas fa-shield-alt"></i>
+        </div>
+        <div class="sidebar-brand-text">Mihomo Dashboard</div>
+    </div>
+    <hr>
+    <ul class="nav nav-pills flex-column mb-auto">
+        <li class="nav-item">
+            <a class="nav-link d-flex align-items-center gap-2"
+               th:href="@{/proxy}"
+               th:classappend="${currentPage == 'proxy'} ? 'active' : 'text-white'">
+                <i class="fas fa-network-wired" style="width:20px;"></i>
+                <span>代理管理</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link d-flex align-items-center gap-2"
+               th:href="@{/traffic}"
+               th:classappend="${currentPage == 'traffic'} ? 'active' : 'text-white'">
+                <i class="fas fa-chart-line" style="width:20px;"></i>
+                <span>流量监控</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link d-flex align-items-center gap-2"
+               th:href="@{/nodes}"
+               th:classappend="${currentPage == 'nodes'} ? 'active' : 'text-white'">
+                <i class="fas fa-server" style="width:20px;"></i>
+                <span>节点管理</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link d-flex align-items-center gap-2"
+               th:href="@{/kernel}"
+               th:classappend="${currentPage == 'kernel'} ? 'active' : 'text-white'">
+                <i class="fas fa-microchip" style="width:20px;"></i>
+                <span>内核管理</span>
+            </a>
+        </li>
+    </ul>
+    <hr>
+    <div class="sidebar-footer text-white-50 small">
+        <div class="mt-1">Dashboard v1.0.0</div>
+    </div>
+</nav>
+</body>
+</html>

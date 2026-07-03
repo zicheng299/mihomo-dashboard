@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: head('流量监控')"></head>
+<body>
+<div class="d-flex" style="min-height:100vh;">
+    <div th:replace="fragments/sidebar :: sidebar"></div>
+
+    <main class="main-content p-4 flex-grow-1">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-chart-line me-2"></i>流量监控</h2>
+            <div class="d-flex gap-2">
+                <button class="btn btn-danger btn-sm" onclick="closeAllConns()"><i class="fas fa-times-circle"></i> 关闭全部</button>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-3"><div class="stat-card"><div class="stat-icon upload"><i class="fas fa-arrow-up"></i></div><div class="stat-info"><div class="stat-label">上传速度</div><div class="stat-value" id="upSpeed">0 B/s</div></div></div></div>
+            <div class="col-md-3"><div class="stat-card"><div class="stat-icon download"><i class="fas fa-arrow-down"></i></div><div class="stat-info"><div class="stat-label">下载速度</div><div class="stat-value" id="downSpeed">0 B/s</div></div></div></div>
+            <div class="col-md-3"><div class="stat-card"><div class="stat-icon total"><i class="fas fa-arrow-up"></i></div><div class="stat-info"><div class="stat-label">总上传</div><div class="stat-value small" id="totalUp">0 B</div></div></div></div>
+            <div class="col-md-3"><div class="stat-card"><div class="stat-icon total"><i class="fas fa-arrow-down"></i></div><div class="stat-info"><div class="stat-label">总下载</div><div class="stat-value small" id="totalDown">0 B</div></div></div></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between">
+                <span><i class="fas fa-plug me-2"></i>活跃连接 <span class="badge bg-primary ms-1" id="connCount">0</span></span>
+            </div>
+            <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover mb-0">
+                <thead class="table-light"><tr><th>目标地址</th><th>类型</th><th>代理链</th><th>规则</th><th>上传</th><th>下载</th><th>操作</th></tr></thead>
+                <tbody id="connBody"><tr><td colspan="7" class="text-center text-muted py-4">加载中...</td></tr></tbody>
+            </table></div></div>
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+var timer;
+var prevUp = 0, prevDown = 0, prevTime = Date.now();
+
+function fmtBytes(b) {
+    if (!b) return '0 B';
+    if (b >= 1073741824) return (b/1073741824).toFixed(2) + ' GB';
+    if (b >= 1048576) return (b/1048576).toFixed(2) + ' MB';
+    if (b >= 1024) return (b/1024).toFixed(1) + ' KB';
+    return b + ' B';
+}
+
+function fmtSpeed(b) {
+    if (!b || b < 0) return '0 B/s';
+    if (b >= 1048576) return (b/1048576).toFixed(2) + ' MB/s';
+    if (b >= 1024) return (b/1024).toFixed(1) + ' KB/s';
+    return Math.round(b) + ' B/s';
+}
+
+async function refresh() {
+    try {
+        var r = await fetch('/traffic/summary');
+        var data = await r.json();
+        var t = data.traffic;
+        var conns = data.connections || [];
+
+        document.getElementById('upSpeed').textContent = fmtSpeed(t.uploadSpeed);
+        document.getElementById('downSpeed').textContent = fmtSpeed(t.downloadSpeed);
+        document.getElementById('totalUp').textContent = fmtBytes(t.uploadTotal);
+        document.getElementById('totalDown').textContent = fmtBytes(t.downloadTotal);
+        document.getElementById('connCount').textContent = conns.length;
+
+        var h = '';
+        if (conns.length === 0) {
+            h = '<tr><td colspan="7" class="text-center text-muted py-4">无活跃连接</td></tr>';
+        } else {
+            conns.forEach(function(c) {
+                var host = c.metadata ? (c.metadata.host || c.metadata.destinationIP || 'unknown') : 'unknown';
+                var type = c.metadata ? c.metadata.type : '-';
+                var chain = c.chains ? c.chains.join(' → ') : 'direct';
+                var rule = c.rule || '-';
+                h += '<tr><td><small class="text-truncate d-inline-block" style="max-width:200px;" title="' + host + '">' + host + '</small></td>' +
+                     '<td><span class="badge bg-info">' + type + '</span></td>' +
+                     '<td><small>' + chain + '</small></td><td><small class="text-muted">' + rule + '</small></td>' +
+                     '<td><small class="text-danger">' + fmtBytes(c.upload || 0) + '</small></td>' +
+                     '<td><small class="text-success">' + fmtBytes(c.download || 0) + '</small></td>' +
+                     '<td><button class="btn btn-sm btn-outline-danger" onclick="closeConn(\'' + c.id + '\')"><i class="fas fa-times"></i></button></td></tr>';
+            });
+        }
+        document.getElementById('connBody').innerHTML = h;
+    } catch(e) { console.log('Traffic refresh error:', e); }
+}
+
+async function closeConn(id) {
+    try { await fetch('/traffic/connections/' + encodeURIComponent(id), { method: 'DELETE' }); refresh(); } catch(e) {}
+}
+
+async function closeAllConns() {
+    if (!confirm('确定关闭所有连接？')) return;
+    try { await fetch('/traffic/connections', { method: 'DELETE' }); refresh(); } catch(e) {}
+}
+
+refresh();
+</script>
+</body>
+</html>
