@@ -45,4 +45,20 @@ public class ProxyNode {
         @com.fasterxml.jackson.annotation.JsonAlias("shortId")
         private String shortId;
     }
+
+    // ═══ hysteria2 ═══
+    private String ports;
+
+    @com.fasterxml.jackson.annotation.JsonProperty("skip-cert-verify")
+    @com.fasterxml.jackson.annotation.JsonAlias("skipCertVerify")
+    private Boolean skipCertVerify;
+
+    private String obfs;
+
+    @com.fasterxml.jackson.annotation.JsonProperty("obfs-password")
+    @com.fasterxml.jackson.annotation.JsonAlias("obfsPassword")
+    private String obfsPassword;
+
+    private String up;
+    private String down;
 }

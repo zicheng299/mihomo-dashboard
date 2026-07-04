@@ -46,8 +46,8 @@ public class NodeController {
                 || node.getType() == null || node.getServer() == null || node.getPort() == null) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "必填字段：name, type, server, port"));
         }
-        if (!"anytls".equals(node.getType()) && !"vless".equals(node.getType())) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "type 仅支持 anytls 或 vless"));
+        if (!"anytls".equals(node.getType()) && !"vless".equals(node.getType()) && !"hysteria2".equals(node.getType())) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "type 仅支持 anytls、vless 或 hysteria2"));
         }
 
         // ── defaults ──

@@ -49,6 +49,7 @@
                             <select class="form-select" id="fType" onchange="onTypeChange()">
                                 <option value="anytls">anytls</option>
                                 <option value="vless">vless</option>
+                                <option value="hysteria2">hysteria2</option>
                             </select>
                         </div>
                         <div class="col-md-6"><label class="form-label">服务器 *</label><input class="form-control" id="fServer" placeholder="IP 或域名"></div>
@@ -63,6 +64,17 @@
                             <div class="col-md-6"><label class="form-label">UUID *</label><input class="form-control" id="fUuid" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></div>
                             <div class="col-md-6"><label class="form-label">Public Key</label><input class="form-control" id="fRealityPubKey" placeholder="reality public key"></div>
                             <div class="col-md-6"><label class="form-label">Short ID</label><input class="form-control" id="fRealityShortId" placeholder="hex short id"></div>
+                        </div>
+
+                        <!-- hysteria2 -->
+                        <div id="hysteria2Fields" style="display:none;">
+                            <div class="col-md-6"><label class="form-label">密码</label><input class="form-control" id="fHyst2Password" placeholder="hysteria2 password"></div>
+                            <div class="col-md-6"><label class="form-label">Obfs</label><input class="form-control" id="fObfs" placeholder="salamander"></div>
+                            <div class="col-md-6"><label class="form-label">Obfs Password</label><input class="form-control" id="fObfsPassword" placeholder="obfs 密码"></div>
+                            <div class="col-md-6"><label class="form-label">端口跳跃范围</label><input class="form-control" id="fPorts" placeholder="如：46667-48333"></div>
+                            <div class="col-md-6"><label class="form-label">上行带宽</label><input class="form-control" id="fUp" placeholder="如：100"></div>
+                            <div class="col-md-6"><label class="form-label">下行带宽</label><input class="form-control" id="fDown" placeholder="如：200"></div>
+                            <div class="col-md-12"><div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="fSkipCertVerify" checked><label class="form-check-label">跳过证书验证 (skip-cert-verify)</label></div></div>
                         </div>
                     </div>
                 </div>
@@ -81,10 +93,10 @@ var nodeModal;
 
 function onTypeChange() {
     var t = document.getElementById('fType').value;
-    var anytls = t === 'anytls';
-    document.getElementById('anytlsFields').style.display = anytls ? 'block' : 'none';
-    document.getElementById('vlessFields').style.display = anytls ? 'none' : 'block';
-    document.getElementById('sniLabel').textContent = anytls ? 'SNI' : 'SNI (servername)';
+    document.getElementById('anytlsFields').style.display = t === 'anytls' ? 'block' : 'none';
+    document.getElementById('vlessFields').style.display = t === 'vless' ? 'block' : 'none';
+    document.getElementById('hysteria2Fields').style.display = t === 'hysteria2' ? 'block' : 'none';
+    document.getElementById('sniLabel').textContent = t === 'vless' ? 'SNI (servername)' : 'SNI';
 }
 
 // ── Init ──
@@ -105,7 +117,7 @@ async function loadNodes() {
         }
         var h = '';
         nodes.forEach(function(n) {
-            var typeBadge = n.type === 'anytls' ? 'bg-info' : 'bg-warning text-dark';
+            var typeBadge = n.type === 'anytls' ? 'bg-info' : (n.type === 'vless' ? 'bg-warning text-dark' : 'bg-danger');
             h += '<tr>'
                 + '<td><span class="fw-semibold">' + esc(n.name) + '</span></td>'
                 + '<td><span class="badge ' + typeBadge + '">' + esc(n.type) + '</span></td>'
@@ -132,8 +144,10 @@ function showAddModal() {
 }
 
 function clearForm() {
-    ['fName','fServer','fPort','fSni','fPassword','fUuid','fRealityPubKey','fRealityShortId']
+    ['fName','fServer','fPort','fSni','fPassword','fUuid','fRealityPubKey','fRealityShortId',
+     'fHyst2Password','fObfs','fObfsPassword','fPorts','fUp','fDown']
         .forEach(function(id) { document.getElementById(id).value = ''; });
+    document.getElementById('fSkipCertVerify').checked = true;
     document.getElementById('fType').value = 'anytls';
     onTypeChange();
 }
@@ -156,6 +170,13 @@ async function editNode(name) {
             setVal('fRealityPubKey', n.realityOpts.publicKey);
             setVal('fRealityShortId', n.realityOpts.shortId);
         }
+        setVal('fHyst2Password', n.password);
+        setVal('fObfs', n.obfs);
+        setVal('fObfsPassword', n.obfsPassword);
+        setVal('fPorts', n.ports);
+        setVal('fUp', n.up);
+        setVal('fDown', n.down);
+        document.getElementById('fSkipCertVerify').checked = n.skipCertVerify !== false;
         onTypeChange();
         nodeModal.show();
     } catch(e) { alert('加载节点失败: ' + e.message); }
@@ -177,6 +198,16 @@ async function saveNode() {
 
     if (type === 'anytls') {
         node.password = document.getElementById('fPassword').value.trim() || null;
+    }
+
+    if (type === 'hysteria2') {
+        node.password = document.getElementById('fHyst2Password').value.trim() || null;
+        node.obfs = document.getElementById('fObfs').value.trim() || null;
+        node.obfsPassword = document.getElementById('fObfsPassword').value.trim() || null;
+        node.ports = document.getElementById('fPorts').value.trim() || null;
+        node.up = document.getElementById('fUp').value.trim() || null;
+        node.down = document.getElementById('fDown').value.trim() || null;
+        node.skipCertVerify = document.getElementById('fSkipCertVerify').checked;
     }
 
     if (type === 'vless') {

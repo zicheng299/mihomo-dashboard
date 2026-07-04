@@ -20,8 +20,9 @@ import java.util.*;
 @Service
 public class NodeService {
 
-    private static final Path CONFIG_PATH = Path.of("C:\\Develop\\mihomo\\config.yaml");
-    private static final Path CONFIG_BACKUP = Path.of("C:\\Develop\\mihomo\\config.yaml.bak");
+    private static final String MIHOMO_DIR = System.getenv().getOrDefault("MIHOMO_PATH", "C:\\Develop\\mihomo");
+    private static final Path CONFIG_PATH = Path.of(MIHOMO_DIR, "config.yaml");
+    private static final Path CONFIG_BACKUP = Path.of(MIHOMO_DIR, "config.yaml.bak");
 
     private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory()
             .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER));
@@ -172,6 +173,16 @@ public class NodeService {
 
         if ("anytls".equals(type)) {
             // all good, only name/server/port/password/sni + udp
+        } else if ("hysteria2".equals(type)) {
+            if (!node.has("skip-cert-verify") || node.get("skip-cert-verify").isNull()) {
+                node.put("skip-cert-verify", true);
+            }
+            if (!node.has("up") || node.get("up").isNull()) {
+                node.put("up", 0);
+            }
+            if (!node.has("down") || node.get("down").isNull()) {
+                node.put("down", 0);
+            }
         } else if ("vless".equals(type)) {
             node.put("network", "tcp");
             node.put("flow", "xtls-rprx-vision");

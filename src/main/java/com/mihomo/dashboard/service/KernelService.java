@@ -20,7 +20,7 @@ public class KernelService {
 
     private final MihomoApiClient apiClient;
 
-    private static final String MIHOMO_DIR = "C:\\Develop\\mihomo";
+    private static final String MIHOMO_DIR = System.getenv().getOrDefault("MIHOMO_PATH", "C:\\Develop\\mihomo");
     private static final String MIHOMO_EXE = "mihomo-windows-386-go125.exe";
     private static final int LOG_CAPACITY = 500;
 
