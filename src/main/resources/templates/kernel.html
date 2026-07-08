@@ -151,8 +151,8 @@ async function changeMode() {
         });
         var d = await r.json();
         fetchStatus();
-        if (!d.success) alert(d.message);
-    } catch(e) { alert('模式切换失败: ' + e.message); }
+        if (!d.success) await mihomoAlert(d.message);
+    } catch(e) { await mihomoAlert('模式切换失败: ' + e.message); }
 }
 
 // ===== Logs =====
@@ -202,7 +202,7 @@ async function startKernel() {
 }
 
 async function stopKernel() {
-    if (!confirm('确定要停止 mihomo 内核？')) return;
+    if (!await mihomoConfirm('确定要停止 mihomo 内核？')) return;
     document.getElementById('btnStop').disabled = true;
     document.getElementById('statusBadge').textContent = '停止中...';
     document.getElementById('statusBadge').className = 'badge bg-warning';
@@ -219,5 +219,6 @@ async function stopKernel() {
 fetchStatus();
 fetchLogs();
 </script>
+<div th:replace="fragments/dialogs :: dialogs"></div>
 </body>
 </html>

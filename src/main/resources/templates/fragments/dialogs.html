@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<script th:fragment="dialogs">
+// ═══════════════════════════════════════════
+//  Mihomo Custom Dialog System
+//  Replaces browser alert() / confirm()
+// ═══════════════════════════════════════════
+
+function mihomoAlert(message, title) {
+    return new Promise(function(resolve) {
+        var overlay = document.createElement('div');
+        overlay.className = 'mihomo-dialog-overlay';
+
+        var type = 'info';
+        var iconHtml = '<i class="fas fa-info"></i>';
+        title = title || '提示';
+
+        overlay.innerHTML =
+            '<div class="mihomo-dialog-card">' +
+            '<div class="mihomo-dialog-icon ' + type + '">' + iconHtml + '</div>' +
+            '<div class="mihomo-dialog-title">' + escHtml(title) + '</div>' +
+            '<div class="mihomo-dialog-message">' + escHtml(message) + '</div>' +
+            '<div class="mihomo-dialog-actions">' +
+            '<button class="btn btn-primary" id="mihomoDialogOk">确定</button>' +
+            '</div></div>';
+
+        document.body.appendChild(overlay);
+
+        overlay.addEventListener('click', function(e) {
+            if (e.target === overlay) close();
+        });
+
+        var okBtn = overlay.querySelector('#mihomoDialogOk');
+        okBtn.focus();
+        okBtn.addEventListener('click', function() { close(); });
+
+        document.addEventListener('keydown', onKey);
+
+        function onKey(e) {
+            if (e.key === 'Escape') { close(); }
+            if (e.key === 'Enter')  { close(); }
+        }
+
+        function close() {
+            document.removeEventListener('keydown', onKey);
+            overlay.style.opacity = '0';
+            overlay.style.transition = 'opacity 0.12s';
+            var card = overlay.querySelector('.mihomo-dialog-card');
+            card.style.transform = 'scale(0.97)';
+            card.style.opacity = '0';
+            card.style.transition = 'transform 0.12s, opacity 0.12s';
+            setTimeout(function() { overlay.remove(); resolve(); }, 140);
+        }
+    });
+}
+
+function mihomoConfirm(message, title) {
+    return new Promise(function(resolve) {
+        var overlay = document.createElement('div');
+        overlay.className = 'mihomo-dialog-overlay';
+
+        title = title || '确认操作';
+
+        overlay.innerHTML =
+            '<div class="mihomo-dialog-card">' +
+            '<div class="mihomo-dialog-icon confirm"><i class="fas fa-exclamation-triangle"></i></div>' +
+            '<div class="mihomo-dialog-title">' + escHtml(title) + '</div>' +
+            '<div class="mihomo-dialog-message">' + escHtml(message) + '</div>' +
+            '<div class="mihomo-dialog-actions">' +
+            '<button class="btn btn-outline-secondary" id="mihomoDialogCancel">取消</button>' +
+            '<button class="btn btn-danger" id="mihomoDialogOk">确定</button>' +
+            '</div></div>';
+
+        document.body.appendChild(overlay);
+
+        overlay.addEventListener('click', function(e) {
+            if (e.target === overlay) close(false);
+        });
+
+        overlay.querySelector('#mihomoDialogCancel')
+            .addEventListener('click', function() { close(false); });
+        overlay.querySelector('#mihomoDialogOk')
+            .addEventListener('click', function() { close(true); });
+
+        overlay.querySelector('#mihomoDialogCancel').focus();
+
+        document.addEventListener('keydown', onKey);
+
+        function onKey(e) {
+            if (e.key === 'Escape') { close(false); }
+        }
+
+        function close(result) {
+            document.removeEventListener('keydown', onKey);
+            overlay.style.opacity = '0';
+            overlay.style.transition = 'opacity 0.12s';
+            var card = overlay.querySelector('.mihomo-dialog-card');
+            card.style.transform = 'scale(0.97)';
+            card.style.opacity = '0';
+            card.style.transition = 'transform 0.12s, opacity 0.12s';
+            setTimeout(function() { overlay.remove(); resolve(result); }, 140);
+        }
+    });
+}
+
+function escHtml(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>

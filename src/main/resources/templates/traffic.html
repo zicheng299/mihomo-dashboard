@@ -91,11 +91,12 @@ async function closeConn(id) {
 }
 
 async function closeAllConns() {
-    if (!confirm('确定关闭所有连接？')) return;
+    if (!await mihomoConfirm('确定关闭所有连接？')) return;
     try { await fetch('/traffic/connections', { method: 'DELETE' }); refresh(); } catch(e) {}
 }
 
 refresh();
 </script>
+<div th:replace="fragments/dialogs :: dialogs"></div>
 </body>
 </html>

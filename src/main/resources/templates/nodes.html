@@ -79,7 +79,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
                     <button class="btn btn-primary" onclick="saveNode()">保存</button>
                 </div>
             </div></div>
@@ -179,7 +179,7 @@ async function editNode(name) {
         document.getElementById('fSkipCertVerify').checked = n.skipCertVerify !== false;
         onTypeChange();
         nodeModal.show();
-    } catch(e) { alert('加载节点失败: ' + e.message); }
+    } catch(e) { await mihomoAlert('加载节点失败: ' + e.message); }
 }
 
 // ── Save ──
@@ -229,20 +229,20 @@ async function saveNode() {
             nodeModal.hide();
             loadNodes();
         } else {
-            alert(data.message || '操作失败');
+            await mihomoAlert(data.message || '操作失败');
         }
-    } catch(e) { alert('请求失败: ' + e.message); }
+    } catch(e) { await mihomoAlert('请求失败: ' + e.message); }
 }
 
 // ── Delete ──
 async function deleteNode(name) {
-    if (!confirm('确定删除节点 "' + name + '"？')) return;
+    if (!await mihomoConfirm('确定删除节点 "' + name + '"？')) return;
     try {
         var r = await fetch('/nodes/' + encodeURIComponent(name), { method: 'DELETE' });
         var data = await r.json();
         loadNodes();
-        if (!data.success) alert(data.message);
-    } catch(e) { alert('删除失败: ' + e.message); }
+        if (!data.success) await mihomoAlert(data.message);
+    } catch(e) { await mihomoAlert('删除失败: ' + e.message); }
 }
 
 function setVal(id, val) {
@@ -254,5 +254,6 @@ function setVal(id, val) {
 function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function escAttr(s) { return String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;'); }
 </script>
+<div th:replace="fragments/dialogs :: dialogs"></div>
 </body>
 </html>
